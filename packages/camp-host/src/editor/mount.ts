@@ -1,6 +1,7 @@
 import type { EditorAdapter } from "../bridge";
 import type { EditorView } from "../protocol";
 import type { ScratchGuiGlobal, ScratchVM } from "./gui-global";
+import { readLocale, saveLocale } from "./locale-preference";
 import { createOfflineStorage } from "./offline-storage";
 import { setReadonly } from "./readonly";
 
@@ -46,7 +47,16 @@ export async function mountEditor({ container, onChanged, onCrash }: MountOption
   if (!GUI) throw new Error("scratch-gui 未正確載入");
 
   const storage = createOfflineStorage(GUI);
-  const state = new GUI.EditorState({ locale: "zh-tw" }, () => ({ storage }));
+  // 不在上游清單裡的語言碼，EditorState 會自己退回英文。
+  const state = new GUI.EditorState({ locale: readLocale() }, () => ({ storage }));
+  let savedLocale = state.store.getState().locales?.locale;
+  state.store.subscribe(() => {
+    const locale = state.store.getState().locales?.locale;
+    if (locale && locale !== savedLocale) {
+      savedLocale = locale;
+      saveLocale(locale);
+    }
+  });
   GUI.setAppElement(container);
   const root = GUI.createStandaloneRoot(state, container);
 
@@ -61,8 +71,8 @@ export async function mountEditor({ container, onChanged, onCrash }: MountOption
 
   const ready = new Promise<void>((resolve) => {
     root.render({
-      // FR-EDT-008：繁體中文，且不讓學生切換。
-      canChangeLanguage: false,
+      // 預設繁體中文；學生可在「設定 > 語言」切換，選擇會記住（locale-preference.ts）。
+      canChangeLanguage: true,
       canChangeTheme: false,
       canChangeColorMode: false,
       // 不連任何伺服器：不存雲端、不分享、不用背包與雲端變數。
