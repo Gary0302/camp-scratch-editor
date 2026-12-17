@@ -71,7 +71,9 @@ export async function mountEditor({ container, onChanged, onCrash }: MountOption
 
   const ready = new Promise<void>((resolve) => {
     root.render({
-      // 預設繁體中文；學生可在「設定 > 語言」切換，選擇會記住（locale-preference.ts）。
+      // 上游的選單列（紫色那條）整條不顯示：教室的操作都在主平台的頂欄。
+      menuBarHidden: true,
+      // 預設繁體中文；之前在「設定 > 語言」選過的語言會沿用（locale-preference.ts）。
       canChangeLanguage: true,
       canChangeTheme: false,
       canChangeColorMode: false,
@@ -89,7 +91,7 @@ export async function mountEditor({ container, onChanged, onCrash }: MountOption
       hideTutorialProjects: true,
       // "0" 是上游內建的預設專案（由 offline-storage 快取），開啟即顯示空白專案。
       projectId: "0",
-      // A1 §6：允許學生用內建選單存到電腦／從電腦載入。
+      // A1 §6 的存到電腦／從電腦載入在上游的「檔案」選單裡；選單列隱藏時學生看不到這兩項。
       canManageFiles: true,
       onVmInit: (instance: ScratchVM) => {
         vm = instance;
